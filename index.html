@@ -2,10 +2,51 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Excluir minha conta | ENTRE NÓS</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#211c35;color:#f5efff;font:16px/1.6 system-ui,sans-serif}main{max-width:620px;margin:auto;padding:36px 20px}header{text-align:center;margin-bottom:28px}header span{font-size:48px;color:#b49aff}h1{font-size:30px;letter-spacing:3px;margin:0}h2{font-size:25px;margin-top:0}p{color:#ddd3ef}.panel{background:#342d4d;border:1px solid #625479;border-radius:20px;padding:24px}label{display:block;margin-top:16px}input:not([type=checkbox]){width:100%;padding:13px;margin-top:5px;border:1px solid #9b89b8;border-radius:9px;background:#211c35;color:white;font:inherit}button{width:100%;padding:14px;border:0;border-radius:10px;background:#a63e58;color:white;font:inherit;font-weight:700;margin-top:20px}button:disabled{opacity:.55}small{color:#ddd3ef}.notice{border-left:3px solid #b49aff;padding-left:12px}footer{text-align:center;color:#b49aff;margin-top:24px;font-size:14px}
 </style>
 </head>
-<body><main><header><span aria-hidden="true">♡</span><h1>ENTRE NÓS</h1><p>Sua privacidade importa.</p></header><section class="panel"><h2>Excluir minha conta</h2><p>Você poderá solicitar a exclusão permanente da sua conta mesmo sem ter o aplicativo instalado.</p><p>Seu perfil, histórias, interações e conversas serão removidos, inclusive as mensagens para os demais participantes.</p><p class="notice">Evidências de denúncias poderão ser preservadas por prazo limitado, conforme a finalidade da retenção e as obrigações legais aplicáveis.</p><p><strong>Esta página está em preparação.</strong> O formulário ainda não recebe solicitações. Por enquanto, utilize a opção Excluir minha conta no perfil do aplicativo.</p><form><fieldset disabled style="border:0;padding:0;margin:0"><label for="email">E-mail cadastrado</label><input id="email" type="email" autocomplete="username" placeholder="Seu e-mail"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha"><label><input type="checkbox"> Entendo que a exclusão é permanente.</label><button type="button">Excluir minha conta</button></fieldset></form></section><footer>ENTRE NÓS · Privacidade e segurança</footer></main></body></html>
+<body><main><header><span aria-hidden="true">♡</span><h1>ENTRE NÓS</h1><p>Sua privacidade importa.</p></header><section class="panel"><h2>Excluir minha conta</h2><p>Você poderá solicitar a exclusão permanente da sua conta mesmo sem ter o aplicativo instalado.</p><p>Seu perfil, histórias, interações e conversas serão removidos, inclusive as mensagens para os demais participantes.</p><p class="notice">Evidências de denúncias poderão ser preservadas por prazo limitado, conforme a finalidade da retenção e as obrigações legais aplicáveis.</p><form id="exclusao" method="post"><fieldset id="campos" disabled style="border:0;padding:0;margin:0"><label for="email">E-mail cadastrado</label><input id="email" type="email" autocomplete="username" required placeholder="Seu e-mail"><label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required placeholder="Sua senha"><label><input id="confirmacao" type="checkbox" required> Entendo que a exclusão é permanente.</label><button type="submit">Excluir minha conta</button></fieldset></form><p id="status" role="status" aria-live="polite">Formulário indisponível até concluir a configuração.</p></section><footer>ENTRE NÓS · Privacidade e segurança</footer></main><script>
+'use strict';
+const SUPABASE_URL = "https://zvcpmmwefadrfmyfznqb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6d3F14wE_7FIx4KvuzoCkw_5AwGo0Fd";
+const form = document.getElementById('exclusao');
+const campos = document.getElementById('campos');
+const status = document.getElementById('status');
+const senha = document.getElementById('senha');
+const configurado = /^sb_publishable_[A-Za-z0-9_-]+$/.test(SUPABASE_KEY);
+if (configurado) { campos.disabled = false; status.textContent = ''; }
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!configurado || campos.disabled || !form.reportValidity()) return;
+  if (!window.confirm('Excluir permanentemente sua conta? Esta ação não pode ser desfeita.')) return;
+  const email = document.getElementById('email').value.trim();
+  const password = senha.value;
+  campos.disabled = true;
+  status.textContent = 'Verificando sua identidade…';
+  let concluido = false;
+  try {
+    const login = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST', headers: {apikey: SUPABASE_KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({email, password}), cache: 'no-store', credentials: 'omit'
+    });
+    if (!login.ok) { status.textContent = login.status === 429 ? 'Muitas tentativas. Aguarde antes de tentar novamente.' : 'Não foi possível autenticar. Confira seus dados ou tente mais tarde.'; return; }
+    const session = await login.json();
+    if (typeof session.access_token !== 'string') throw new Error('Sessão indisponível');
+    status.textContent = 'Processando a exclusão. Não feche esta página.';
+    const response = await fetch(SUPABASE_URL + '/functions/v1/clever-function', {
+      method: 'POST', headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({password, confirmacao: 'EXCLUIR'}), cache: 'no-store', credentials: 'omit'
+    });
+    const result = await response.json();
+    if (response.ok && result.success === true) {
+      concluido = true; form.reset(); form.hidden = true;
+      status.textContent = 'Sua conta foi excluída com sucesso.';
+    } else { status.textContent = 'Não foi possível confirmar a exclusão. Tente novamente mais tarde. A solicitação pode estar pendente.'; }
+  } catch (_) { status.textContent = 'Não foi possível confirmar o resultado. Verifique sua conexão e tente novamente mais tarde.'; }
+  finally { senha.value = ''; campos.disabled = concluido; }
+});
+</script></body></html>
