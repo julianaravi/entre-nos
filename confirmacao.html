@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ENTRE NÓS | Confirmação de e-mail</title>
+<script>
+const hash = new URLSearchParams(location.hash.slice(1));
+const query = new URLSearchParams(location.search);
+const failed = ['error','error_code','error_description'].some(k=>hash.has(k)||query.has(k));
+const signup = hash.get('type') === 'signup' && hash.has('access_token') && !failed;
+history.replaceState(null,'',location.pathname);
+window.addEventListener('DOMContentLoaded',()=>{
+ if(failed){document.getElementById('symbol').textContent='!';document.getElementById('heading').textContent='Não foi possível confirmar';document.getElementById('message').textContent='O link pode estar inválido ou expirado. Solicite uma nova confirmação ou tente entrar no aplicativo se já confirmou seu e-mail.';}
+ else if(signup){document.getElementById('symbol').textContent='✓';document.getElementById('heading').textContent='Confirmação recebida!';document.getElementById('message').textContent='Retorne ao aplicativo ENTRE NÓS e entre com seu e-mail e senha.';}
+});
+</script>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#211c35;color:#fff;font-family:system-ui,sans-serif;padding:24px}main{width:min(100%,460px);padding:40px 26px;text-align:center;background:#302747;border:1px solid #51436e;border-radius:24px}.brand{color:#d8b9ff;font-size:25px;font-weight:800;letter-spacing:4px}.symbol{margin:32px auto 20px;width:72px;height:72px;display:grid;place-items:center;border:2px solid #b69af5;border-radius:50%;font-size:36px;color:#d8b9ff}h1{font-size:25px;line-height:1.25}p{color:#e0d6ef;line-height:1.65}.footer{margin-top:32px;color:#d8b9ff;font-size:14px}
+</style>
+</head><body><main><div class="brand">ENTRE NÓS</div><div class="symbol" id="symbol" aria-hidden="true">✉</div><h1 id="heading">Confirmação de e-mail</h1><p id="message">Se você já confirmou seu e-mail, retorne ao aplicativo e entre com sua conta. Caso contrário, utilize o link enviado ao seu e-mail.</p><p class="footer">Sua história importa. 💜</p></main></body></html>
